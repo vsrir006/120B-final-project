@@ -25,12 +25,12 @@ void TimerSet(unsigned long M) {
 
 
 
-int TimerOverflow = 0;
+// volatile int TimerOverflow = 0;
 
-ISR(TIMER1_OVF_vect)
-{
-	TimerOverflow++;	/* Increment Timer Overflow count */
-}
+// ISR(TIMER0_OVF_vect)
+// {
+// 	TimerOverflow++;	/* Increment Timer Overflow count */
+// }
 
 
 double sonar_read(){
@@ -38,26 +38,35 @@ double sonar_read(){
     _delay_us(10);
     PORTD &= ~(1 << PD6);         // trigger low
 
-    TCCR1B = 0x01;                // Timer1 running, no prescaler
-    TCNT1 = 0;
-    TimerOverflow = 0;
-    TIFR1 = 1 << TOV1;
+                
+    TCNT0 = 0;
+	
+    TIFR0 = 1 << TOV0;
+	unsigned int ovf = 0;
 
     // wait for echo to go high (with timeout)
     while (!(PIND & (1 << PD7))) {
-        if (TimerOverflow > 7) return 0;
+        if (TIFR0 & (1 << TOV0)) {
+            TIFR0 = (1 << TOV0);
+            if (++ovf > 300) return 0;
+        }
     }
 
-    TCNT1 = 0;
-    TimerOverflow = 0;
+    TCNT0 = 0;
+    ovf = 0;
+	TIFR0 = (1 << TOV0);
 
     // wait for echo to go low (with timeout)
     while (PIND & (1 << PD7)) {
-        if (TimerOverflow > 7) break;
+        if (TIFR0 & (1 << TOV0)) {
+            TIFR0 = (1 << TOV0);
+            if (++ovf > 300) break;
+        }
     }
 
-    long count = TCNT1 + (65536L * TimerOverflow);
-    return (double)count / 932.46;   // cm
+    unsigned char t = TCNT0;
+    if ((TIFR0 & (1 << TOV0)) && t < 128) ovf++;  
+    return ((double)ovf * 256.0 + t) / 116.62;    // cm
 }
 void TimerOn() {
 	// AVR timer/counter controller register TCCR1

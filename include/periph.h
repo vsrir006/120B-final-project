@@ -10,9 +10,11 @@
 ////////// SONAR UTILITY FUNCTIONS ///////////
 
 void init_sonar(){
-	sei();					/* Enable global interrupt */
-	TIMSK1 = (1 << TOIE1);	/* Enable Timer1 overflow interrupts */
-	TCCR1A = 0;
+				/* Enable global interrupt */
+		/* Enable Timer0 overflow interrupts */
+	TCCR0A = 0;
+    TCCR0B = (1 << CS01);
+	TIMSK0 = 0; 
 }
 
 // read_sonar function implmentation moved to timerISR.h file
